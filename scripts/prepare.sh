@@ -482,7 +482,10 @@ fetch_weights() {
   local repo=$1 rev=$2 dir=$3 dl_cmd=hf
   if weights_ready "$dir" "$rev"; then log "Weights are ready: $repo @ ${rev:0:12} ($dir)"; return; fi
   if ! command -v hf >/dev/null; then
-    if command -v huggingface-cli >/dev/null; then
+    # pip --user, pipx and uv put hf in ~/.local/bin, which a non-interactive ssh shell does not have on PATH.
+    if [[ -x "$HOME/.local/bin/hf" ]]; then
+      dl_cmd="$HOME/.local/bin/hf"
+    elif command -v huggingface-cli >/dev/null; then
       dl_cmd=huggingface-cli
     elif [[ "$DRY_RUN" != 1 ]]; then
       fail E_DEPENDENCY 'Missing command: hf (python3 -m pip install -U "huggingface_hub[cli]").'
