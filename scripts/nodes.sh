@@ -25,6 +25,11 @@ wssh() {
   # shellcheck disable=SC2086
   ssh $SSH_OPTS -- "$WORKER" "$remote"
 }
+# use_recorded_worker: a stop that was given no WORKER takes the one the last two-Spark start recorded in
+# STATE_DIR/worker, so rank 1 is stopped too. Stops only: a start never reads it, so ./start.sh stays one Spark.
+use_recorded_worker() {
+  [[ -n "$WORKER" || ! -r "$STATE_DIR/worker" ]] || WORKER=$(<"$STATE_DIR/worker")
+}
 # wsh <script text>: run a snippet on the worker's bash (for a loop or a sent function definition).
 # shellcheck disable=SC2086
 wsh() { ssh $SSH_OPTS -- "$WORKER" bash -s <<< "$1"; }

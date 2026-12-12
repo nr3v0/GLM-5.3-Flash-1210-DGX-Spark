@@ -34,6 +34,7 @@ DRY_RUN=1 ./start.sh  # print the full plan without changing anything
 WORKER=spark6 ./start-tp2.sh              # default 2.5bpw (or set WORKER=... in scripts/local.sh)
 QUANT=4bpw WORKER=spark6 ./start-tp2.sh   # 4bpw (Mia-AiLab/GLM-5.3-Flash-EXL3-v2-4bpw)
 ./stop-tp2.sh                             # stop both ranks and archive logs (STOP_NFS=1 removes NFS sidecar)
+                                          # WORKER may be left out: the start recorded it
 ```
 
 `./start.sh restart` / `./start-tp2.sh restart` rebuilds if needed and restarts cleanly. The OpenAI-compatible API listens on `http://0.0.0.0:8888/v1` (model name `GLM-5.3-Flash`).

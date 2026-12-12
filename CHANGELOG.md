@@ -1,5 +1,17 @@
 # Changelog
 
+- **2026-12-12 (fix)** -- `stop-tp2.sh`, `stop.sh`, `start.sh`, `scripts/nodes.sh`: a two-Spark start records
+  its worker in `STATE_DIR/worker`, and a stop that is given no `WORKER` reads it. Before, `./stop-tp2.sh` without
+  `WORKER` (exported for the start only, not set in `scripts/local.sh`) stopped rank 0, printed
+  `Stopped both ranks` and never touched the worker; rank 1 ended on its own and its container stayed there.
+  With `STOP_NFS=1` the NFS sidecar was then removed while rank 1 was still shutting down, and the worker's hard
+  NFS mounts held that container, and every `docker` command naming it, for 3 to 7 minutes
+  (`nfs: server not responding, timed out`). `STOP_NFS=1` now removes the sidecar only when the worker is known
+  and no longer lists the rank's container; otherwise it says why, leaves the sidecar and exits 1. A stop with
+  no worker to be found says `Stopped rank 0` and warns. Seen three times on 2x DGX Spark; with the fix, a stop
+  without `WORKER` took 2 s, saved both ranks' logs and left no container and no NFS timeout on the worker.
+  Test: `scripts/tests/stop-tp2-worker.sh`.
+
 - **2026-12-11 (fix)** -- `scripts/config.sh`: the worker's NFS checkpoint volume is now named after the
   checkpoint directory (`glm53-tp2-model-4bpw` for `QUANT=4bpw`, `-ablit`, `-fp8` likewise; 2.5bpw keeps
   `glm53-tp2-model`). Before, a worker that had served 2.5bpw refused `QUANT=4bpw ./start-tp2.sh` with
