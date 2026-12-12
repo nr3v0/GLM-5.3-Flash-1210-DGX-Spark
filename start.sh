@@ -406,6 +406,8 @@ launch() {
 
   # rank 1 on the worker (TP > 1 only)
   if (( ${TP:-1} > 1 )); then
+    # For a later stop that is given no WORKER (scripts/nodes.sh: use_recorded_worker).
+    [[ "$DRY_RUN" == 1 ]] || { mkdir -p "$STATE_DIR"; printf '%s\n' "$WORKER" > "$STATE_DIR/worker"; }
     rank_env_args 1
     write_worker_env
     # Only the -e NAME=VALUE pairs cross as they are; the bare -e NAME ones become the env file above.

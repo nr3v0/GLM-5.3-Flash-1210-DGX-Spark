@@ -10,6 +10,7 @@ set -euo pipefail
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 # shellcheck source=scripts/prepare.sh
 source ./scripts/prepare.sh
+[[ "$TP" == 1 ]] || use_recorded_worker
 [[ "$STOP_TIMEOUT" =~ ^[1-9][0-9]*$ && "$LOG_KEEP" =~ ^[1-9][0-9]*$ ]] || fail E_CONFIG 'STOP_TIMEOUT and LOG_KEEP must be positive integers.'
 [[ "$CONTAINER_NAME" != tensorfold-zig-r0 && "$CONTAINER_NAME" != tensorfold-zig-r1 && "$CONTAINER_NAME" != dsv41-1017-exl3-tf ]] \
   || fail E_CONFIG "$CONTAINER_NAME is a DeepSeek recipe's container on these Sparks; this script never stops it."
@@ -125,4 +126,9 @@ for path in archives[int(sys.argv[2]):]:
 PY
 # The worker's env file can hold a key you exported, so it does not outlive the ranks.
 [[ "$TP" == 1 || -z "$WORKER" ]] || wssh rm -f "$WORKER_STATE_DIR/rank.env" >/dev/null 2>&1 || true
-log "Stopped $([[ "$TP" == 1 ]] && echo 'the server' || echo 'both ranks'). Logs saved to $archive (newest $LOG_KEEP kept)."
+if [[ "$TP" != 1 && -z "$WORKER" ]]; then
+  warn W_STOP 'WORKER is not set and no start recorded one: only rank 0 here was stopped. Rank 1 ends on its own once rank 0 is gone, and its container stays on the worker until it is removed there or the next start.'
+  log "Stopped rank 0. Logs saved to $archive (newest $LOG_KEEP kept)."
+else
+  log "Stopped $([[ "$TP" == 1 ]] && echo 'the server' || echo 'both ranks'). Logs saved to $archive (newest $LOG_KEEP kept)."
+fi
