@@ -1,5 +1,19 @@
 # Changelog
 
+- **2026-12-11 (fix)** -- `scripts/config.sh`: the worker's NFS checkpoint volume is now named after the
+  checkpoint directory (`glm53-tp2-model-4bpw` for `QUANT=4bpw`, `-ablit`, `-fp8` likewise; 2.5bpw keeps
+  `glm53-tp2-model`). Before, a worker that had served 2.5bpw refused `QUANT=4bpw ./start-tp2.sh` with
+  `[E_WEIGHTS] ... Docker volume glm53-tp2-model is :.../model ..., not :.../model-4bpw` after the 150 GiB
+  download, until the volume was removed by hand or `NFS_MODEL_VOLUME` was set. An explicit `NFS_MODEL_VOLUME`
+  is kept as given. A worker whose `glm53-tp2-model` already points at a non-default checkpoint gets a second,
+  correctly named volume; the old one is left in place and can be removed. Seen and worked around on 2x DGX
+  Spark at `9d8e256` with `NFS_MODEL_VOLUME=glm53-tp2-model-4bpw`; test: `scripts/tests/nfs-volume-name.sh`.
+
+- **2026-12-11 (fix)** -- `scripts/prepare.sh`: `fetch_weights` uses `~/.local/bin/hf` when `hf` is not on
+  `PATH`. `pip --user`, `pipx` and `uv` install it there, and a start launched over non-interactive ssh
+  (`ssh host './start-tp2.sh'`) has no `~/.local/bin` on `PATH`, so the download stopped with
+  `Missing command: hf` although it was installed.
+
 - **2026-12-11 (fix)** -- Engine patch `0096`: TP=2 paired prefill (`pair4096` / `tailPairRa` / `takesTwo`)
   now checks prompt-cache marks across the full paired span `(start, start + ra + rb)` instead of only chunk `a`
   `(start, start + ra]`. Previously, marks landing inside chunk `b` (for example, `2048` on a 2502-token prompt

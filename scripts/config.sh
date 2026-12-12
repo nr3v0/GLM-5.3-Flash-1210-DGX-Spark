@@ -122,11 +122,11 @@ NFS_SERVER1="${NFS_SERVER1:-}"; NFS_SERVER2="${NFS_SERVER2:-}"; NFS_SERVER3="${N
 #   WORKER_WEIGHTS=check  refuse a start unless the worker already has them (nothing is copied or mounted).
 if [[ "${GLM_TP2:-0}" == 1 ]]; then
   WORKER_WEIGHTS="${WORKER_WEIGHTS:-nfs}"
-  NFS_MODEL_VOLUME="${NFS_MODEL_VOLUME:-glm53-tp2-model}"
+  _vol=glm53-tp2-model
   NFS_DFLASH2_VOLUME="${NFS_DFLASH2_VOLUME:-glm53-tp2-dflash2}"
 else
   WORKER_WEIGHTS="${WORKER_WEIGHTS:-rsync}"
-  NFS_MODEL_VOLUME="${NFS_MODEL_VOLUME:-glm53-model}"      # the worker's Docker NFS volume for the checkpoint
+  _vol=glm53-model                                # the worker's Docker NFS volume for the checkpoint (named below)
   NFS_DFLASH2_VOLUME="${NFS_DFLASH2_VOLUME:-glm53-dflash2}"
 fi
 NFS_SERVER="${NFS_SERVER:-}"                     # this Spark's address on the link as the worker reaches it (auto: FABRIC_SELF)
@@ -165,7 +165,12 @@ case "$MODEL_ID" in
 esac
 MODEL_REVISION="${MODEL_REVISION:-$_rev}"
 MODEL_DIR="${MODEL_DIR:-$DATA_DIR/$_dir}"
-unset _id _dir _rev
+# The worker's checkpoint volume is created once per name and refused when it points at another directory. Each
+# checkpoint directory other than the default therefore gets its own volume name (model-4bpw -> glm53-tp2-model-4bpw),
+# so switching QUANT, ABLIT or FP8 needs no `docker volume rm` on the worker. An explicit NFS_MODEL_VOLUME is kept.
+[[ "$_dir" == model ]] || _vol+="${_dir#model}"
+NFS_MODEL_VOLUME="${NFS_MODEL_VOLUME:-$_vol}"
+unset _id _dir _rev _vol
 WORKER_MODEL_DIR="${WORKER_MODEL_DIR:-$MODEL_DIR}"
 # HF_TOKEN from scripts/local.sh or .env reaches the hf CLI only when exported. It is never passed to the ranks.
 [[ -z "${HF_TOKEN:-}" ]] || export HF_TOKEN
